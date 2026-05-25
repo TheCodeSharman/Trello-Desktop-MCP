@@ -25,6 +25,7 @@ const validateGetBoardCards = (args: unknown) => {
     boardId: trelloIdSchema,
     attachments: z.string().optional(),
     members: z.string().optional(),
+    member: z.string().min(1).optional(),
     filter: z.string().optional(),
     limit: z.number().min(1).max(1000).optional(),
     descriptionMaxLength: z.number().min(0).max(10000).optional(),
@@ -168,7 +169,7 @@ const validateRemoveLabelFromCard = (args: unknown) => {
 
 export const trelloGetBoardCardsTool: Tool = {
   name: 'trello_get_board_cards',
-  description: 'Get all cards from a Trello board with optional filtering and detailed information like attachments and members.',
+  description: 'Get cards from a Trello board with optional filtering (by status or by assigned member) and detailed information like attachments and members.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -194,8 +195,12 @@ export const trelloGetBoardCardsTool: Tool = {
       members: {
         type: 'string',
         enum: ['true', 'false'],
-        description: 'Include member information for each card',
+        description: 'Include member information for each card. (This only toggles whether member details are returned; to filter cards by member, use the "member" parameter.)',
         default: 'true'
+      },
+      member: {
+        type: 'string',
+        description: 'Filter cards to only those assigned to this member. Accepts a member ID, username, or full name (case-insensitive). When set, member details are always fetched so matching can occur.'
       },
       filter: {
         type: 'string',
@@ -230,7 +235,7 @@ export const trelloGetBoardCardsTool: Tool = {
 export async function handleTrelloGetBoardCards(args: unknown) {
   try {
     const { credentials, params } = extractCredentials(args);
-    const { boardId, attachments, members, filter, limit, descriptionMaxLength, compact} = validateGetBoardCards(params);
+    const { boardId, attachments, members, member, filter, limit, descriptionMaxLength, compact} = validateGetBoardCards(params);
     const client = new TrelloClient(credentials);
 
     // Default to 200 chars for descriptions and 50 cards limit
@@ -239,25 +244,50 @@ export async function handleTrelloGetBoardCards(args: unknown) {
     // Default to compact mode for smaller responses
     const useCompact = compact ?? true;
 
+    // The board cards endpoint has no server-side member filter, so when a
+    // member is requested we fetch the full set (with member details forced on)
+    // and filter client-side, then apply the caller's limit to the matches.
+    const isFilteringByMember = Boolean(member);
+    // Force member details on when filtering so card.members is available to match against
+    const effectiveMembers = isFilteringByMember ? 'true' : members;
+
     const response = await client.getBoardCards(boardId, {
       ...(attachments && { attachments }),
-      ...(members && { members }),
+      ...(effectiveMembers && { members: effectiveMembers }),
       ...(filter && { filter }),
-      limit: cardLimit
+      limit: isFilteringByMember ? 1000 : cardLimit
     });
     let cards = response.data;
 
-    // Apply limit if returned more than requested (API may return more)
+    // Client-side filter by member: match on member ID, username, or full name
+    // (case-insensitive). Member details are forced on above so card.members is populated.
+    if (member) {
+      const needle = member.trim().toLowerCase();
+      cards = cards.filter(card =>
+        card.members?.some(m =>
+          m.id?.toLowerCase() === needle ||
+          m.username?.toLowerCase() === needle ||
+          m.fullName?.toLowerCase() === needle
+        ) ?? false
+      );
+    }
+
+    // Number of cards matching the request before the caller's limit is applied
+    const matchedCount = cards.length;
+
+    // Apply limit if more matched than requested
     if (cards.length > cardLimit) {
       cards = cards.slice(0, cardLimit);
     }
 
     const totalReturned = cards.length;
-    const hasMore = response.data.length > cardLimit;
+    const hasMore = matchedCount > cardLimit;
+
+    const memberSuffix = member ? ` assigned to "${member}"` : '';
 
     // Build result based on compact mode (default: true)
     const result = useCompact ? {
-      summary: `Found ${totalReturned} card(s) in board${hasMore ? ' (more available)' : ''}`,
+      summary: `Found ${totalReturned} card(s)${memberSuffix} in board${hasMore ? ' (more available)' : ''}`,
       boardId,
       hasMore,
       cards: cards.map(card => ({
@@ -268,7 +298,7 @@ export async function handleTrelloGetBoardCards(args: unknown) {
       })),
       rateLimit: response.rateLimit
     } : {
-      summary: `Found ${totalReturned} card(s) in board${hasMore ? ' (more available, use limit parameter)' : ''}`,
+      summary: `Found ${totalReturned} card(s)${memberSuffix} in board${hasMore ? ' (more available, use limit parameter)' : ''}`,
       boardId,
       hasMore,
       cards: cards.map(card => ({

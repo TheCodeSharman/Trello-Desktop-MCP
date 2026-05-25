@@ -135,7 +135,7 @@ Credentials can be provided two ways:
 | `trello_create_list` | Create a new list on a board |
 | `trello_get_board_members` | Get all members on a board |
 | `trello_get_board_labels` | Get all labels on a board |
-| `trello_get_board_cards` | Get all cards on a board (compact or full) |
+| `trello_get_board_cards` | Get cards on a board (compact or full); optionally filter by assigned member |
 | `trello_get_board_custom_fields` | Get custom field definitions |
 
 ### Cards

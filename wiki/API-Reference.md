@@ -324,8 +324,10 @@ interface GetBoardLabelsResponse {
 ```typescript
 interface GetBoardCardsRequest {
   boardId: string;                        // Board ID (required)
-  includeAttachments?: boolean;           // Include attachments
-  includeMembers?: boolean;               // Include member data
+  attachments?: string;                   // Include attachments ("true" | "cover")
+  members?: string;                       // Include member data ("true" | "false")
+  member?: string;                        // Filter to cards assigned to this member
+                                          //   (ID, username, or full name)
   filter?: string;                        // Card filter (default: "open")
 }
 

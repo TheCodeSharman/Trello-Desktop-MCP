@@ -350,8 +350,10 @@ These 6 tools provide access to detailed metadata and advanced operations.
 // Get comprehensive board card data
 {
   boardId: "board_id_here",            // Required: board ID
-  includeAttachments?: true,           // Optional: include file attachments
-  includeMembers?: true,               // Optional: include member assignments
+  attachments?: "true" | "cover",      // Optional: include file attachments
+  members?: "true" | "false",          // Optional: include member assignments
+  member?: "username_or_id",           // Optional: only cards assigned to this member
+                                       //   (matches ID, username, or full name)
   filter?: "open"                      // Optional: card status filter
 }
 ```
@@ -361,6 +363,7 @@ These 6 tools provide access to detailed metadata and advanced operations.
 - Analyze project content and progress
 - Export board data for documentation
 - Review project attachments and files
+- List a specific person's cards across the whole board
 
 ### `trello_get_card_actions`
 **Get card activity history and comments**
