@@ -122,7 +122,7 @@ Credentials can be provided two ways:
 1. **Environment variables** (recommended): Set `TRELLO_API_KEY` and `TRELLO_TOKEN`
 2. **Per-request**: Pass `apiKey` and `token` as tool parameters (overrides env vars)
 
-## Available Tools (47)
+## Available Tools (46)
 
 ### Boards & Lists
 | Tool | Description |
