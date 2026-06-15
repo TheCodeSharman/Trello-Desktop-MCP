@@ -92,6 +92,7 @@ export async function handleCreateCard(args: unknown) {
       summary: `Created card: ${card.name}`,
       card: {
         id: card.id,
+        idShort: card.idShort,
         name: card.name,
         description: card.desc || 'No description',
         url: card.shortUrl,
@@ -215,6 +216,7 @@ export async function handleUpdateCard(args: unknown) {
       summary: `Updated card: ${card.name}`,
       card: {
         id: card.id,
+        idShort: card.idShort,
         name: card.name,
         description: card.desc || 'No description',
         url: card.shortUrl,
@@ -308,6 +310,7 @@ export async function handleMoveCard(args: unknown) {
       summary: `Moved card "${card.name}" to list ${card.idList}`,
       card: {
         id: card.id,
+        idShort: card.idShort,
         name: card.name,
         url: card.shortUrl,
         listId: card.idList,
@@ -424,6 +427,7 @@ export async function handleGetCard(args: unknown) {
       summary: `Card: ${card.name}`,
       card: {
         id: card.id,
+        idShort: card.idShort,
         name: card.name,
         description: card.desc || 'No description',
         url: card.shortUrl,
@@ -581,6 +585,103 @@ export async function handleArchiveCard(args: unknown) {
         {
           type: 'text' as const,
           text: `Error archiving card: ${errorMessage}`
+        }
+      ],
+      isError: true
+    };
+  }
+}
+
+const validateGetCardByNumber = (args: unknown) => {
+  const schema = z.object({
+    boardId: trelloIdSchema,
+    cardNumber: z.number().int().positive('Card number must be a positive integer')
+  });
+  return schema.parse(args);
+};
+
+export const getCardByNumberTool: Tool = {
+  name: 'get_card_by_number',
+  description: 'Find a card by its board-local number (the "#N" shown on the card, Trello\'s idShort) on a given board. Use this to resolve a human-facing card number (e.g. issue/ticket #168) to a card without knowing its id or URL.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      apiKey: {
+        type: 'string',
+        description: 'Trello API key (optional if TRELLO_API_KEY env var is set)'
+      },
+      token: {
+        type: 'string',
+        description: 'Trello API token (optional if TRELLO_TOKEN env var is set)'
+      },
+      boardId: {
+        type: 'string',
+        description: 'ID or URL of the board to search (e.g. "abc123" or "https://trello.com/b/abc123/board-name")'
+      },
+      cardNumber: {
+        type: 'number',
+        description: 'The board-local card number (idShort), e.g. 168 for card "#168"'
+      }
+    },
+    required: ['boardId', 'cardNumber']
+  }
+};
+
+export async function handleGetCardByNumber(args: unknown) {
+  try {
+    const { credentials, params } = extractCredentials(args);
+    const { boardId, cardNumber } = validateGetCardByNumber(params);
+    const client = new TrelloClient(credentials);
+
+    const response = await client.getBoardCards(boardId, { filter: 'all' });
+    const card = response.data.find(c => c.idShort === cardNumber);
+
+    if (!card) {
+      return {
+        content: [
+          {
+            type: 'text' as const,
+            text: `No card numbered ${cardNumber} found on board ${boardId}`
+          }
+        ],
+        isError: true
+      };
+    }
+
+    const result = {
+      summary: `Card #${card.idShort}: ${card.name}`,
+      card: {
+        id: card.id,
+        idShort: card.idShort,
+        name: card.name,
+        url: card.shortUrl,
+        listId: card.idList,
+        boardId: card.idBoard,
+        closed: card.closed
+      },
+      rateLimit: response.rateLimit
+    };
+
+    return {
+      content: [
+        {
+          type: 'text' as const,
+          text: JSON.stringify(result, null, 2)
+        }
+      ]
+    };
+  } catch (error) {
+    const errorMessage = error instanceof z.ZodError
+      ? formatValidationError(error)
+      : error instanceof Error
+        ? error.message
+        : 'Unknown error occurred';
+
+    return {
+      content: [
+        {
+          type: 'text' as const,
+          text: `Error getting card by number: ${errorMessage}`
         }
       ],
       isError: true

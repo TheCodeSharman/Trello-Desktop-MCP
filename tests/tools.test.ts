@@ -25,6 +25,7 @@ const mockGetListCards = jest.fn();
 const mockGetBoardLists = jest.fn();
 const mockUpdateCard = jest.fn();
 const mockGetBoard = jest.fn();
+const mockGetBoardCards = jest.fn();
 const mockCreateList = jest.fn();
 
 const mockGetCardAttachments = jest.fn();
@@ -38,6 +39,7 @@ jest.unstable_mockModule('../src/trello/client.js', () => ({
     getBoardLists: mockGetBoardLists,
     updateCard: mockUpdateCard,
     getBoard: mockGetBoard,
+    getBoardCards: mockGetBoardCards,
     createCard: jest.fn(),
     moveCard: jest.fn(),
     deleteCard: jest.fn(),
@@ -51,7 +53,7 @@ jest.unstable_mockModule('../src/trello/client.js', () => ({
 
 // Dynamically import after mocks
 const { handleListBoards } = await import('../src/tools/boards.js');
-const { handleGetCard, handleArchiveCard } = await import('../src/tools/cards.js');
+const { handleGetCard, handleArchiveCard, handleGetCardByNumber } = await import('../src/tools/cards.js');
 const { handleTrelloGetListCards, handleTrelloCreateList } = await import('../src/tools/lists.js');
 const { handleTrelloFilterLists } = await import('../src/tools/boards.js');
 
@@ -119,6 +121,7 @@ describe('handleGetCard', () => {
     mockGetCard.mockResolvedValueOnce({
       data: {
         id: 'card1',
+        idShort: 168,
         name: 'Test Card',
         desc: 'Card description',
         shortUrl: 'https://trello.com/c/card1',
@@ -140,6 +143,7 @@ describe('handleGetCard', () => {
 
     const parsed = JSON.parse(result.content[0].text);
     expect(parsed.card.id).toBe('card1');
+    expect(parsed.card.idShort).toBe(168);
     expect(parsed.card.name).toBe('Test Card');
     expect(parsed.summary).toContain('Test Card');
   });
@@ -269,6 +273,61 @@ describe('handleGetCard', () => {
   });
 });
 
+describe('handleGetCardByNumber', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.TRELLO_API_KEY = 'test-key';
+    process.env.TRELLO_TOKEN = 'test-token';
+  });
+
+  const boardCards = [
+    {
+      id: 'cardA',
+      idShort: 167,
+      name: 'Earlier card',
+      shortUrl: 'https://trello.com/c/cardA',
+      idList: 'list1',
+      idBoard: 'board1',
+      closed: false
+    },
+    {
+      id: 'cardB',
+      idShort: 168,
+      name: 'The card we want',
+      shortUrl: 'https://trello.com/c/cardB',
+      idList: 'list2',
+      idBoard: 'board1',
+      closed: false
+    }
+  ];
+
+  it('resolves a card by its board-local number (idShort)', async () => {
+    mockGetBoardCards.mockResolvedValueOnce({ data: boardCards, rateLimit: undefined });
+
+    const result = await handleGetCardByNumber({ boardId: 'board1', cardNumber: 168 });
+    const parsed = JSON.parse(result.content[0].text);
+
+    expect(mockGetBoardCards).toHaveBeenCalledWith('board1', { filter: 'all' });
+    expect(parsed.card.id).toBe('cardB');
+    expect(parsed.card.idShort).toBe(168);
+    expect(parsed.card.name).toBe('The card we want');
+  });
+
+  it('returns an error when no card has that number', async () => {
+    mockGetBoardCards.mockResolvedValueOnce({ data: boardCards, rateLimit: undefined });
+
+    const result = await handleGetCardByNumber({ boardId: 'board1', cardNumber: 999 });
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain('999');
+  });
+
+  it('returns an error when cardNumber is missing', async () => {
+    const result = await handleGetCardByNumber({ boardId: 'board1' });
+    expect(result.isError).toBe(true);
+  });
+});
+
 describe('handleTrelloGetListCards', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -279,6 +338,7 @@ describe('handleTrelloGetListCards', () => {
   const sampleCards = [
     {
       id: 'card1',
+      idShort: 11,
       name: 'Card One',
       desc: 'Description one',
       shortUrl: 'https://trello.com/c/card1',
@@ -294,6 +354,7 @@ describe('handleTrelloGetListCards', () => {
     },
     {
       id: 'card2',
+      idShort: 12,
       name: 'Card Two',
       desc: '',
       shortUrl: 'https://trello.com/c/card2',
@@ -319,9 +380,10 @@ describe('handleTrelloGetListCards', () => {
     const parsed = JSON.parse(result.content[0].text);
 
     expect(parsed.cards).toHaveLength(2);
-    // Compact mode: only id, name, url, listId
+    // Compact mode: id, idShort, name, url, listId
     expect(parsed.cards[0]).toEqual({
       id: 'card1',
+      idShort: 11,
       name: 'Card One',
       url: 'https://trello.com/c/card1',
       listId: 'list1'

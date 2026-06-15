@@ -37,6 +37,7 @@ export interface TrelloList {
 
 export interface TrelloCard {
   id: string;
+  idShort: number;
   name: string;
   desc: string;
   closed: boolean;

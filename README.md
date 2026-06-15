@@ -122,7 +122,7 @@ Credentials can be provided two ways:
 1. **Environment variables** (recommended): Set `TRELLO_API_KEY` and `TRELLO_TOKEN`
 2. **Per-request**: Pass `apiKey` and `token` as tool parameters (overrides env vars)
 
-## Available Tools (46)
+## Available Tools (47)
 
 ### Boards & Lists
 | Tool | Description |
@@ -143,6 +143,7 @@ Credentials can be provided two ways:
 |------|-------------|
 | `create_card` | Create a card with name, description, due date, labels, members |
 | `get_card` | Get card details |
+| `get_card_by_number` | Resolve a card by its board-local number (`idShort`, the "#N" on a card) on a given board |
 | `update_card` | Update card properties |
 | `move_card` | Move a card to a different list |
 | `trello_archive_card` | Archive or unarchive a card |
@@ -226,6 +227,10 @@ Set `TRELLO_READ_ONLY=true` to disable all write operations. Only read/query too
 Several tools support a `compact` parameter (default: `true`) that returns minimal fields to reduce response size. Set `compact: false` for full details including descriptions, labels, members, and custom fields.
 
 Tools with compact mode: `get_board_details`, `trello_get_board_cards`, `trello_get_list_cards`, `trello_search`.
+
+### Card numbers (`idShort`)
+
+Every card projection includes `idShort` — the board-local number shown as "#N" on the card (and in card URLs as `/c/<shortLink>/<idShort>-...`). This is present in both compact and full modes, so a human-facing card number can be carried through any card-listing tool. `get_card_by_number` uses it to resolve a number directly to a card on a board.
 
 ### Image attachment download
 
