@@ -26,6 +26,8 @@ import {
   handleMoveCard,
   getCardTool,
   handleGetCard,
+  getCardByNumberTool,
+  handleGetCardByNumber,
   trelloArchiveCardTool,
   handleArchiveCard
 } from './tools/cards.js';
@@ -160,6 +162,7 @@ export function createMCPServer() {
         trelloGetUserBoardsTool,
         getBoardDetailsTool,
         getCardTool,
+        getCardByNumberTool,
         createCardTool,
         // Phase 2: Core operations
         updateCardTool,
@@ -251,6 +254,8 @@ export function createMCPServer() {
       
       case 'get_card':
         return await handleGetCard(args);
+      case 'get_card_by_number':
+        return await handleGetCardByNumber(args);
       
       case 'create_card':
         return await handleCreateCard(args);

@@ -131,6 +131,7 @@ export async function handleTrelloSearch(args: unknown) {
       })) || [],
       cards: searchResults.cards?.map((card: any) => ({
         id: card.id,
+        idShort: card.idShort,
         name: card.name,
         url: card.shortUrl,
         listId: card.idList,
@@ -166,6 +167,7 @@ export async function handleTrelloSearch(args: unknown) {
       })) || [],
       cards: searchResults.cards?.map((card: any) => ({
         id: card.id,
+        idShort: card.idShort,
         name: card.name,
         description: truncateText(card.desc, maxDescLen) || 'No description',
         url: card.shortUrl,

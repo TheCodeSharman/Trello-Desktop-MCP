@@ -162,12 +162,14 @@ export async function handleGetBoardDetails(args: unknown) {
           cards: useCompact
             ? board.cards?.map(card => ({
                 id: card.id,
+                idShort: card.idShort,
                 name: card.name,
                 url: card.shortUrl,
                 listId: card.idList
               })) || []
             : board.cards?.map(card => ({
                 id: card.id,
+                idShort: card.idShort,
                 name: card.name,
                 description: truncateText(card.desc, maxDescLen),
                 url: card.shortUrl,

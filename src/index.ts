@@ -49,6 +49,8 @@ import {
   handleUpdateCard,
   handleMoveCard,
   handleGetCard,
+  getCardByNumberTool,
+  handleGetCardByNumber,
   trelloArchiveCardTool,
   handleArchiveCard
 } from './tools/cards.js';
@@ -180,6 +182,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       trelloGetUserBoardsTool,
       getBoardDetailsTool,
       getCardTool,
+      getCardByNumberTool,
       createCardTool,
       // Phase 2: Core operations
       updateCardTool,
@@ -260,6 +263,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
       case 'get_card':
         result = await handleGetCard(args);
+        break;
+      case 'get_card_by_number':
+        result = await handleGetCardByNumber(args);
         break;
 
       case 'create_card':

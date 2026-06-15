@@ -292,6 +292,7 @@ export async function handleTrelloGetBoardCards(args: unknown) {
       hasMore,
       cards: cards.map(card => ({
         id: card.id,
+        idShort: card.idShort,
         name: card.name,
         url: card.shortUrl,
         listId: card.idList
@@ -303,6 +304,7 @@ export async function handleTrelloGetBoardCards(args: unknown) {
       hasMore,
       cards: cards.map(card => ({
         id: card.id,
+        idShort: card.idShort,
         name: card.name,
         description: truncateText(card.desc, maxDescLen) || 'No description',
         url: card.shortUrl,
